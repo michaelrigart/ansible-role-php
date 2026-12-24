@@ -89,7 +89,7 @@ Each line is covered by a check in task 1.
   | 3 | no variables | both report the expected `PHP_MAJOR_VERSION.PHP_MINOR_VERSION`; `php -v` prints nothing on stderr; `memory_limit` is `128M` on the command line; the page lists `/etc/php/<version>/apache2/conf.d/01-custom.ini` in `php_ini_scanned_files()` |
   | 4 | no variables again | `changed=0` |
   | 5 | `-e '{"php_ppa_repo": null, "php_apt_repository": null}'` | `changed=0` |
-  | 6 | `php_packages` as `php<version>` and `php<version>-curl` | the command line loads `curl` |
+  | 6 | `--tags package` with `php_packages` as `php<version>` and `php<version>-curl` | the command line loads `curl` |
   | 7 | `custom.yml`, both module lists overridden to `[]` | both report `memory_limit` `200M` and an empty `expose_php` |
   | 8 | `custom.yml`, `php_enable_mods` overridden to `[]` | neither `exif` nor `ftp` is loaded in both |
   | 9 | `custom.yml` | `ftp` is loaded in both, from the link `30-ftp.ini`; `exif` is not; `php -v` prints nothing on stderr |
@@ -129,7 +129,9 @@ Each line is covered by a check in task 1.
 
 - [ ] **Step 6: Revert checks.** In a scratch copy, one at a time, see the check in brackets fail:
   the old default module links with the new paths (3); no `notify` on the ini task (3), on the disable
-  task (8), on the enable task (9); the `configuration` tag added to the package import (12); `always`
+  task (8), on the enable task (9); the `package` tag removed from the
+  package import (6) and the `configuration` tag added to it (12); the `package` tag added to the
+  configuration import (11); `always`
   removed from the first assertion (13) and from the second (14); `apt_repository` in place of
   `deb822_repository`, with an extra repository set (the deprecation check).
 
