@@ -67,36 +67,41 @@ Each line is covered by a check in task 1.
 
 - [ ] **Step 1: Write the play and its data.** `tests/test.yml` is one play on `all` with the role
   given as `"{{ playbook_dir | dirname }}"` and `become: true`; `gather_facts` comes from
-  `test_gather_facts | default(true)`. `tests/vars/custom.yml` sets, with `{{ php_version }}` in every
-  path:
-  - `php_packages`: `php<version>` and `php<version>-curl`;
-  - `php_config_files`: `01-custom.ini` for `cli` and `apache2`, each with `memory_limit: 200M` and
-    `expose_php: false`;
-  - `php_disable_mods`: `20-exif.ini` and `20-ftp.ini` in the `cli` directory;
-  - `php_enable_mods`: `ftp.ini` at priority `'30'` in the `cli` directory.
+  `test_gather_facts | default(true)`. `tests/vars/custom.yml` sets, for both the `cli` and the
+  `apache2` directory of `/etc/php/{{ php_version }}`:
+  - `php_config_files`: `01-custom.ini` with `memory_limit: 200M` and `expose_php: false`;
+  - `php_disable_mods`: `20-exif.ini` and `20-ftp.ini`;
+  - `php_enable_mods`: `ftp.ini` at priority `'30'`.
 
 - [ ] **Step 2: Write `tests/run.sh`** (`set -euo pipefail`). It installs `python3` and
   `python3-venv`, puts the `ansible-core` line of `tests/requirements.txt` in a virtual environment,
   and takes the expected version from the container: `noble` 8.3, `trixie` 8.4. A helper `play` runs
   `ansible-playbook -i tests/inventory -c local -e ansible_python_interpreter=/usr/bin/python3` on
   `tests/test.yml`, prints and keeps the output, and fails the script when the output contains
-  `DEPRECATION WARNING`. Then, in this order, each a named check that stops the script:
+  `DEPRECATION WARNING`. Then, in this order, each a named check that stops the script. "Both" means
+  on the command line and on a page served by Apache. Runs 7 to 9 each change one kind of thing, so
+  the page shows whether that task alone restarts Apache.
 
   | # | Run | Must hold |
   |---|---|---|
-  | 1 | `-e php_ppa_repo=ppa:ondrej/php` | fails, output names `php_apt_repository`, `php` is not installed |
-  | 2 | `-e '{"php_distribution_versions": {}}'` | fails, output names `php_version`, `php` is not installed |
-  | 3 | no variables | succeeds; `php -r` gives the expected `PHP_MAJOR_VERSION.PHP_MINOR_VERSION`; `php -v` prints nothing on stderr; `memory_limit` is `128M`; a page served by Apache reports the same version and lists `/etc/php/<version>/apache2/conf.d/01-custom.ini` in `php_ini_scanned_files()` |
+  | 1 | `-e php_ppa_repo=ppa:ondrej/php` | fails, names `php_apt_repository`; `php` is not installed |
+  | 2 | `-e '{"php_distribution_versions": {}}'` | fails, names `php_version`; `php` is not installed |
+  | 3 | no variables | both report the expected `PHP_MAJOR_VERSION.PHP_MINOR_VERSION`; `php -v` prints nothing on stderr; `memory_limit` is `128M` on the command line; the page lists `/etc/php/<version>/apache2/conf.d/01-custom.ini` in `php_ini_scanned_files()` |
   | 4 | no variables again | `changed=0` |
   | 5 | `-e '{"php_ppa_repo": null, "php_apt_repository": null}'` | `changed=0` |
-  | 6 | `-e @tests/vars/custom.yml` | `memory_limit` is `200M` and `expose_php` is empty on the command line and through Apache; `exif` is not loaded; `curl` and `ftp` are; `30-ftp.ini` is a link and `20-ftp.ini` is gone; `php -v` prints nothing on stderr |
-  | 7 | the same again | `changed=0` |
-  | 8 | `--tags configuration -e '{"php_service": null, "test_gather_facts": false, "php_version": "<version>"}'` | succeeds; `memory_limit` is `128M` on the command line and still `200M` through Apache; the output has no `Install packages` task |
-  | 9 | `--tags configuration -e php_ppa_repo=ppa:ondrej/php` | fails, output names `php_apt_repository` |
+  | 6 | `php_packages` as `php<version>` and `php<version>-curl` | the command line loads `curl` |
+  | 7 | `custom.yml`, both module lists overridden to `[]` | both report `memory_limit` `200M` and an empty `expose_php` |
+  | 8 | `custom.yml`, `php_enable_mods` overridden to `[]` | neither `exif` nor `ftp` is loaded in both |
+  | 9 | `custom.yml` | `ftp` is loaded in both, from the link `30-ftp.ini`; `exif` is not; `php -v` prints nothing on stderr |
+  | 10 | `custom.yml` again | `changed=0` |
+  | 11 | `--tags package`, no other variables | `changed=0`, although the default settings differ from the present ones |
+  | 12 | `--tags configuration` with `php_packages: [no-such-package]`, `php_service: null`, `test_gather_facts: false` and `php_version: "<version>"` | succeeds; `memory_limit` is `128M` on the command line and still `200M` on the page |
+  | 13 | `--tags configuration -e php_ppa_repo=ppa:ondrej/php` | fails, names `php_apt_repository` |
+  | 14 | `--tags configuration -e '{"php_distribution_versions": {}}'` | fails, names `php_version` |
 
   The page is a file the script writes to `/var/www/html`; PHP itself fetches it from `localhost`, so
   no extra tool is installed. The images never start a service at package installation, so Apache
-  answering in run 3 proves the handler ran, and the values in 6 and 8 prove when it did and did not.
+  answering in run 3 proves the handler ran.
 
 - [ ] **Step 3: See it fail on the old role.** Run the `docker run` line on `ubuntu:24.04`.
   Expected: check 1 fails, because Ansible refuses `include` and never names `php_apt_repository`.
@@ -120,12 +125,13 @@ Each line is covered by a check in task 1.
     platforms Ubuntu `noble` and Debian `trixie`, `galaxy_tags` instead of `categories`.
 
 - [ ] **Step 5: See it pass.** Run the `docker run` line on `ubuntu:24.04` and on `debian:13`, at the
-  same time. Expected: all nine checks pass on both.
+  same time. Expected: all 14 checks pass on both.
 
-- [ ] **Step 6: Revert checks.** In a scratch copy, one at a time, see the named check fail: the old
-  default module links with the new paths (3), no `notify` on the ini task (6), `always` removed from
-  the assertions (9), `apt_repository` in place of `deb822_repository` with an extra repository set
-  (the deprecation check).
+- [ ] **Step 6: Revert checks.** In a scratch copy, one at a time, see the check in brackets fail:
+  the old default module links with the new paths (3); no `notify` on the ini task (3), on the disable
+  task (8), on the enable task (9); the `configuration` tag added to the package import (12); `always`
+  removed from the first assertion (13) and from the second (14); `apt_repository` in place of
+  `deb822_repository`, with an extra repository set (the deprecation check).
 
 - [ ] **Step 7: Commit:** `Run on Ubuntu 24.04 and Debian 13 with current Ansible`
 
