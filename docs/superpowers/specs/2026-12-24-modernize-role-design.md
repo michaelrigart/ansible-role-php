@@ -159,15 +159,20 @@ one tested.
 
 ## Decisions made without you
 
-1. **An extra repository that does not work is removed again** (2026-12-24, after a review of the
-   first version, which was already built).
-   - **What came up.** The design says how a repository is added, not what happens when it fails. A
-     wrong entry blocks every `apt` call on the server. The old module took such an entry out again;
-     the new one leaves it there.
-   - **Options.** Leave it and name the file in the README, or remove it.
-   - **Taken.** When the package index cannot be read, the role removes a repository that the same
-     run added or changed, and stops with the error. One from an earlier run stays, so that an outage
-     does not remove a source that works. A broken entry does not stop the role from writing a
-     corrected one or fetching a renewed key. This keeps what the role did before.
-   - **To reverse.** Delete the `rescue` part of `tasks/package.yml`, check 15 in `tests/run.sh` and
-     the README sentence.
+1. **An extra repository that does not work stays on the server, and the next run can correct it**
+   (2026-12-24, after reviews of the first version).
+   - **What came up.** The design says how a repository is added, not what happens when it fails. The
+     old module took a repository out again when the package index could not be read; the new one
+     leaves it there. The first refresh, before the repository is written, would then fail on that
+     entry in every later run, so the role could not correct it.
+   - **Options.** Remove a failed entry, restore the previous entry and key, or leave it.
+   - **Taken.** Leave it, and stop with apt's error. A failure to install `ca-certificates` does not
+     stop the role by itself, and the repository module installs `python3-debian`, only when it is
+     missing. So a run with a corrected variable, or with a key that was renewed, always gets to
+     write it. If one of the two is missing and cannot be installed, the repository step stops the
+     role with that error. The README names the file to delete by hand for whoever gives up on the
+     repository, and lists this as a change.
+   - **Why.** Removing cannot tell a wrong entry from an outage of any mirror, so it can take away a
+     source that works. Restoring means keeping copies of the entry and its key, for a case that a
+     second run solves.
+   - **To reverse.** Add a `rescue` to the repository steps in `tasks/package.yml`.
