@@ -1,5 +1,9 @@
 # Modernize the PHP role: implementation plan
 
+**Status:** Implemented (`michaelrigart/ansible-role-php#1`). Do not run it again. Reviews added three
+checks to `tests/run.sh` after this plan (15 to 17, the extra repository) and replaced `expose_php` by
+`auto_globals_jit`; the spec's "Decisions made without you" says why.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use
 > checkbox (`- [ ]`) syntax for tracking.

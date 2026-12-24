@@ -1,6 +1,6 @@
 # Modernize the PHP role for current Ansible, Ubuntu 24.04 and Debian 13
 
-**Status:** In progress
+**Status:** Implemented (`michaelrigart/ansible-role-php#1`)
 **Sign-off:** Michael Rigart, 2026-12-24: "I follow your recommendations"
 **Size:** about 260 lines of non-test code (added plus deleted), from the files it touches:
 `tasks/` (~105), `defaults/main.yml` (~60), `meta/main.yml` (~35), the new workflow (~40),
