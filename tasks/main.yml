@@ -1,7 +1,26 @@
 ---
+- name: Refuse the removed php_ppa_repo
+  ansible.builtin.assert:
+    that: php_ppa_repo | default('') is falsy
+    fail_msg: >-
+      php_ppa_repo is no longer supported. Remove it to install the distribution's PHP, or describe
+      another repository in php_apt_repository.
+    quiet: true
+  tags: always
 
-- include: package.yml
+- name: Require a PHP version
+  ansible.builtin.assert:
+    that: php_version is truthy
+    fail_msg: >-
+      This role has no default PHP version for this system. Set php_version, or gather facts if this
+      is Ubuntu 24.04 or Debian 13.
+    quiet: true
+  tags: always
+
+- name: Install the packages
+  ansible.builtin.import_tasks: package.yml
   tags: package
 
-- include: configuration.yml
+- name: Configure PHP
+  ansible.builtin.import_tasks: configuration.yml
   tags: configuration

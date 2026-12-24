@@ -1,41 +1,18 @@
 ---
-
-php_ppa_repo: 'ppa:ondrej/php'
+php_version: "{{ php_distribution_versions[ansible_facts['distribution_release']] | default('') }}"
+php_apt_repository: {}
 php_packages:
-  - php5
+  - "php{{ php_version }}"
 php_service: 'apache2'
-php_mods_path: '/etc/php5/mods-available'
+php_mods_path: "/etc/php/{{ php_version }}/mods-available"
 php_config_files:
-  - location: '/etc/php5/cli/conf.d'
+  - location: "/etc/php/{{ php_version }}/cli/conf.d"
     filename: '01-custom.ini'
     parameters:
       memory_limit: 128M
-  - location: '/etc/php5/apache2/conf.d'
+  - location: "/etc/php/{{ php_version }}/apache2/conf.d"
     filename: '01-custom.ini'
     parameters:
       memory_limit: 128M
 php_disable_mods: []
-php_enable_mods:
-  - location: '/etc/php5/cli/conf.d'
-    mods:
-      - name: 'opcache.ini'
-        priority: '05'
-      - name: 'pdo.ini'
-        priority: '10'
-      - name: 'json.ini'
-        priority: '20'
-      - name: 'readline.ini'
-        priority: '20'
-  - location: '/etc/php5/apache2/conf.d'
-    mods:
-      - name: 'opcache.ini'
-        priority: '05'
-      - name: 'pdo.ini'
-        priority: '10'
-      - name: 'json.ini'
-        priority: '20'
-      - name: 'readline.ini'
-        priority: '20'
-
-
-
+php_enable_mods: []

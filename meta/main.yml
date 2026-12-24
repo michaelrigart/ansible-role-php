@@ -1,17 +1,21 @@
 ---
 galaxy_info:
+  namespace: michaelrigart
+  role_name: php
   author: Michaël Rigart
   description: An ansible role for installing and configuring PHP.
   company: Netronix.be
   license: GPLv3
-  min_ansible_version: 2.2
+  min_ansible_version: '2.21'
   platforms:
     - name: Ubuntu
       versions:
-        - xenial
-        - trusty
-  categories:
-    - development
+        - noble
+    - name: Debian
+      versions:
+        - trixie
+  galaxy_tags:
+    - php
     - web
+    - development
 dependencies: []
-
