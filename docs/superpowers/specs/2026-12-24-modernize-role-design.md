@@ -171,10 +171,11 @@ one tested.
    - **Taken.** The role looks whether `/etc/apt/sources.list.d/php.sources` exists before it
      starts. When adding the repository or reading the index fails, it deletes that file only if it
      did not exist, and stops with the error. An existing entry stays as the run wrote it, because
-     the failure may be an outage. Installing `ca-certificates` first is allowed to fail, and the
-     repository module itself installs `python3-debian` when it is missing. So a run with a
-     corrected variable or a renewed key gets to write it; what is missing and needed shows up as
-     the error of the step that needs it.
+     the failure may be an outage. The role installs `ca-certificates` and `python3-debian` before
+     it writes the repository, as designed; when the index cannot be refreshed for that, it uses the
+     index the server has. So a run with a corrected variable or a renewed key gets to write it,
+     unless one of the two packages is missing and cannot be installed either way, and then the role
+     stops with that error.
    - **Why.** It keeps the old behaviour for a mistyped new repository, and an outage never deletes
      an existing entry. The cost: a mistyped change to a working entry replaces it, so that source
      is gone and `apt update` fails until a corrected run. The role stops with the error, so this is

@@ -143,10 +143,11 @@ check '14. an unknown release stops the configuration tag'
 refuses php_version --tags configuration -e '{"php_distribution_versions": {}}'
 
 sources=/etc/apt/sources.list.d
+mirror=$(awk '/^URIs:/ { print $2; exit }' "$sources/$ID.sources")
+key=$(awk '/^Signed-By:/ { print $2; exit }' "$sources/$ID.sources")
 extra_repository() {
-  awk -v suite="$1" '/^URIs:/ && !uri { uri = $2 } /^Signed-By:/ && !key { key = $2 }
-    END { printf "{\"php_apt_repository\": {\"uris\": \"%s\", \"suites\": \"%s\", \"components\": \"main\", \"signed_by\": \"%s\"}}", uri, suite, key }' \
-    "$sources/$ID.sources"
+  printf '{"php_apt_repository": {"uris": "%s", "suites": "%s", "components": "main", "signed_by": "%s"}}' \
+    "$mirror" "$1" "$key"
 }
 
 check '15. a new extra repository that does not work is removed again'
@@ -154,15 +155,18 @@ refuses php_apt_repository -e "$(extra_repository no-such-suite)"
 [ ! -e "$sources/php.sources" ] || fail 'the repository is still there'
 
 check '16. an extra repository, in place of an older entry that stopped working'
-printf 'Types: deb\nURIs: http://localhost/none\nSuites: none\nComponents: main\n' >"$sources/php.sources"
+apt-get purge -y -qq ca-certificates python3-debian >/dev/null
+printf 'Types: deb\nURIs: %s\nSuites: no-such-suite\nComponents: main\nSigned-By: %s\n' "$mirror" "$key" \
+  >"$sources/php.sources"
 age_index
 applies -e "$(extra_repository "$extra_suite")"
 grep -q "$extra_suite" "$sources/php.sources" || fail 'the repository is not there'
 [[ "$(apt-cache policy)" == *" $extra_suite/main "* ]] || fail 'the index has nothing from the repository'
+dpkg -s ca-certificates >/dev/null 2>&1 || fail 'ca-certificates is not installed'
 unchanged -e "$(extra_repository "$extra_suite")"
 
 check '17. a change that does not work leaves the existing entry'
 refuses php_apt_repository -e "$(extra_repository no-such-suite)"
-[ -e "$sources/php.sources" ] || fail 'the entry is gone'
+grep -q no-such-suite "$sources/php.sources" || fail 'the entry is gone or was put back'
 
 echo "All 17 checks passed on $PRETTY_NAME"

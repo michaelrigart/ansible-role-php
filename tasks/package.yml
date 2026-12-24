@@ -7,13 +7,23 @@
         path: /etc/apt/sources.list.d/php.sources
       register: php_earlier_entry
 
-    - name: Install the certificates that a key download needs
-      ansible.builtin.apt:
-        name: ca-certificates
-        state: present
-        update_cache: true
-        cache_valid_time: 3600
-      failed_when: false
+    - name: Install what an extra repository needs
+      vars:
+        php_repository_needs:
+          - ca-certificates
+          - python3-debian
+      block:
+        - name: Install it with a current package index
+          ansible.builtin.apt:
+            name: "{{ php_repository_needs }}"
+            state: present
+            update_cache: true
+            cache_valid_time: 3600
+      rescue:
+        - name: Install it with the package index as it is
+          ansible.builtin.apt:
+            name: "{{ php_repository_needs }}"
+            state: present
 
     - name: Add the extra repository
       ansible.builtin.deb822_repository:
@@ -23,7 +33,6 @@
         suites: "{{ php_apt_repository.suites }}"
         components: "{{ php_apt_repository.components }}"
         signed_by: "{{ php_apt_repository.signed_by }}"
-        install_python_debian: true
         state: present
 
     - name: Refresh the package index
