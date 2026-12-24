@@ -159,25 +159,27 @@ one tested.
 
 ## Decisions made without you
 
-1. **A new extra repository that does not work is removed again; an existing entry is never removed**
-   (2026-12-24, after reviews of the first version).
+1. **A new extra repository that does not work is removed again; an existing entry is never
+   removed** (2026-12-24, after reviews of the first version).
    - **What came up.** The design says how a repository is added, not what happens when it fails. A
      broken entry makes every later `apt update` on the server fail. The old module took the
-     repository out again when the package index could not be read; the new one leaves it there. Also,
-     the role refreshes the index before it writes the repository, so an entry that has stopped
-     working would keep the role from correcting it.
+     repository out again when the package index could not be read; the new one leaves it there.
+     Also, the role refreshes the index before it writes the repository, so an entry that has
+     stopped working would keep the role from correcting it.
    - **Options.** Leave a failed entry, remove it, restore the previous entry and key, or remove it
      only when it is new.
-   - **Taken.** The role looks whether `/etc/apt/sources.list.d/php.sources` exists before it starts.
-     When adding the repository or reading the index fails, it deletes that file only if it did not
-     exist, and stops with the error. An existing entry stays as the run wrote it, because the failure
-     may be an outage. Installing `ca-certificates` first is allowed to fail, and the repository
-     module itself installs `python3-debian` when it is missing. So a run with a corrected variable or
-     a renewed key gets to write it; what is missing and needed shows up as the error of the step that
-     needs it.
-   - **Why.** It keeps the old behaviour for a mistyped repository, and cannot take away a source that
-     works. Restoring an earlier entry would mean keeping copies of it and its key, for a case that a
-     second run solves.
-   - **To reverse.** Delete the `rescue` part of the repository block in `tasks/package.yml` and check
-     15 in `tests/run.sh`. A failed new entry then stays until a later run corrects it or someone
-     deletes the file.
+   - **Taken.** The role looks whether `/etc/apt/sources.list.d/php.sources` exists before it
+     starts. When adding the repository or reading the index fails, it deletes that file only if it
+     did not exist, and stops with the error. An existing entry stays as the run wrote it, because
+     the failure may be an outage. Installing `ca-certificates` first is allowed to fail, and the
+     repository module itself installs `python3-debian` when it is missing. So a run with a
+     corrected variable or a renewed key gets to write it; what is missing and needed shows up as
+     the error of the step that needs it.
+   - **Why.** It keeps the old behaviour for a mistyped new repository, and an outage never deletes
+     an existing entry. The cost: a mistyped change to a working entry replaces it, so that source
+     is gone and `apt update` fails until a corrected run. The role stops with the error, so this is
+     visible at once. The old module put the earlier entry back; doing that here would mean keeping
+     copies of the entry and its key.
+   - **To reverse.** Delete the `rescue` part of the repository block in `tasks/package.yml` and
+     check 15 in `tests/run.sh`. A failed new entry then stays until a later run corrects it or
+     someone deletes the file.
