@@ -24,6 +24,8 @@
           ansible.builtin.apt:
             name: "{{ php_repository_needs }}"
             state: present
+            update_cache: false
+          failed_when: false
 
     - name: Add the extra repository
       ansible.builtin.deb822_repository:

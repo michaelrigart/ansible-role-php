@@ -155,7 +155,7 @@ refuses php_apt_repository -e "$(extra_repository no-such-suite)"
 [ ! -e "$sources/php.sources" ] || fail 'the repository is still there'
 
 check '16. an extra repository, in place of an older entry that stopped working'
-apt-get purge -y -qq ca-certificates python3-debian >/dev/null
+apt-get purge -y -qq ca-certificates python3-apt python3-debian >/dev/null
 printf 'Types: deb\nURIs: %s\nSuites: no-such-suite\nComponents: main\nSigned-By: %s\n' "$mirror" "$key" \
   >"$sources/php.sources"
 age_index
@@ -168,5 +168,7 @@ unchanged -e "$(extra_repository "$extra_suite")"
 check '17. a change that does not work leaves the existing entry'
 refuses php_apt_repository -e "$(extra_repository no-such-suite)"
 grep -q no-such-suite "$sources/php.sources" || fail 'the entry is gone or was put back'
+sed -i 's|^URIs: .*|URIs: no-scheme.invalid/php/|' "$sources/php.sources"
+applies -e "$(extra_repository "$extra_suite")"
 
 echo "All 17 checks passed on $PRETTY_NAME"
