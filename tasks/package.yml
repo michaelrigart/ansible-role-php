@@ -2,14 +2,18 @@
 - name: Use the extra repository
   when: php_apt_repository is truthy
   block:
-    - name: Install what an extra repository needs
+    - name: Look for an earlier entry
+      ansible.builtin.stat:
+        path: /etc/apt/sources.list.d/php.sources
+      register: php_earlier_entry
+
+    - name: Install the certificates that a key download needs
       ansible.builtin.apt:
-        name:
-          - ca-certificates
-          - python3-debian
+        name: ca-certificates
         state: present
         update_cache: true
         cache_valid_time: 3600
+      failed_when: false
 
     - name: Add the extra repository
       ansible.builtin.deb822_repository:
@@ -19,19 +23,19 @@
         suites: "{{ php_apt_repository.suites }}"
         components: "{{ php_apt_repository.components }}"
         signed_by: "{{ php_apt_repository.signed_by }}"
+        install_python_debian: true
         state: present
-      register: php_extra_repository
 
     - name: Refresh the package index
       ansible.builtin.apt:
         update_cache: true
       changed_when: false
   rescue:
-    - name: Remove a new repository that does not work # noqa: no-handler
-      ansible.builtin.deb822_repository:
-        name: php
+    - name: Remove a new entry
+      ansible.builtin.file:
+        path: /etc/apt/sources.list.d/php.sources
         state: absent
-      when: php_extra_repository | default({}) is changed
+      when: not php_earlier_entry.stat.exists
 
     - name: Report the failure
       ansible.builtin.fail:

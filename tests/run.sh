@@ -52,6 +52,8 @@ expect() {
   [ "$got" = "$want" ] || fail "$what is '$got', not '$want'"
 }
 
+age_index() { touch -d '2 hours ago' /var/lib/apt/lists; }
+
 quiet_start() { expect 'the error output of php -v' '' "$(php -v 2>&1 >/dev/null)"; }
 
 mkdir -p /var/www/html
@@ -91,7 +93,9 @@ unchanged
 check '5. repository variables set to null'
 unchanged -e '{"php_ppa_repo": null, "php_apt_repository": null}'
 
-check '6. more packages, by tag'
+check '6. more packages, by tag, with an old index'
+rm -rf /var/lib/apt/lists/*
+age_index
 applies --tags package -e "{\"php_packages\": [\"php$version\", \"php$version-curl\"]}"
 expect 'curl' true "$(cli "var_export(extension_loaded('curl'), true)")"
 
@@ -145,14 +149,20 @@ extra_repository() {
     "$sources/$ID.sources"
 }
 
-check '15. an extra repository that does not work is removed again'
+check '15. a new extra repository that does not work is removed again'
 refuses php_apt_repository -e "$(extra_repository no-such-suite)"
 [ ! -e "$sources/php.sources" ] || fail 'the repository is still there'
 
-check '16. an extra repository'
+check '16. an extra repository, in place of an older entry that stopped working'
+printf 'Types: deb\nURIs: http://localhost/none\nSuites: none\nComponents: main\n' >"$sources/php.sources"
+age_index
 applies -e "$(extra_repository "$extra_suite")"
 grep -q "$extra_suite" "$sources/php.sources" || fail 'the repository is not there'
 [[ "$(apt-cache policy)" == *" $extra_suite/main "* ]] || fail 'the index has nothing from the repository'
 unchanged -e "$(extra_repository "$extra_suite")"
 
-echo "All 16 checks passed on $PRETTY_NAME"
+check '17. a change that does not work leaves the existing entry'
+refuses php_apt_repository -e "$(extra_repository no-such-suite)"
+[ -e "$sources/php.sources" ] || fail 'the entry is gone'
+
+echo "All 17 checks passed on $PRETTY_NAME"

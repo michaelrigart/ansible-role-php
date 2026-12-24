@@ -57,8 +57,11 @@ php_apt_repository:
   signed_by: https://packages.sury.org/php/apt.gpg
 ```
 
-If the repository does not work, the role removes it again and stops. Emptying the variable later does
-not remove a repository that works.
+If a new repository does not work, the role removes it again and stops. If you change one that is already
+on the server and the change does not work, the role stops and leaves the changed entry, and `apt update`
+fails until you correct the variable and run the role again. The entry is
+`/etc/apt/sources.list.d/php.sources`; delete it yourself to stop using the repository, because emptying
+the variable does not remove it.
 
 Example Playbook
 -------------------------
@@ -77,7 +80,9 @@ Earlier versions were written for PHP 5 on Ubuntu 14.04 and 16.04, which are no 
 - `php_ppa_repo` is gone, and the role stops when it is still set. Its default, `ppa:ondrej/php`, no
   longer receives updates. The default is now the distribution's PHP; use `php_apt_repository` for
   another source.
-- `php_version` is new, because package names and paths now contain the version.
+- `php_version` is new, because package names and paths now contain the version. The role stops when it
+  has no version: on a release it does not know, or without facts, set the variable.
+- A change to an existing extra repository that does not work is no longer undone, see above.
 - `php_packages` defaults to `php<version>` instead of `php5`.
 - `php_mods_path` and `php_config_files` point to `/etc/php/<version>` instead of `/etc/php5`.
 - `php_enable_mods` is empty by default. The packages enable their own modules, and the old links would
