@@ -1,5 +1,6 @@
 ---
-php_version: "{{ php_distribution_versions[ansible_facts['distribution_release']] | default('') }}"
+php_version: >-
+  {{ php_distribution_versions[ansible_facts['distribution_release'] | default('')] | default('') }}
 php_apt_repository: {}
 php_packages:
   - "php{{ php_version }}"

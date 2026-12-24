@@ -1,28 +1,45 @@
 ---
-- name: Install what an extra repository needs
-  ansible.builtin.apt:
-    name:
-      - ca-certificates
-      - python3-debian
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
+- name: Use the extra repository
   when: php_apt_repository is truthy
+  block:
+    - name: Install what an extra repository needs
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - python3-debian
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
 
-- name: Add the extra repository
-  ansible.builtin.deb822_repository:
-    name: php
-    types: deb
-    uris: "{{ php_apt_repository.uris }}"
-    suites: "{{ php_apt_repository.suites }}"
-    components: "{{ php_apt_repository.components }}"
-    signed_by: "{{ php_apt_repository.signed_by }}"
-    state: present
-  when: php_apt_repository is truthy
+    - name: Add the extra repository
+      ansible.builtin.deb822_repository:
+        name: php
+        types: deb
+        uris: "{{ php_apt_repository.uris }}"
+        suites: "{{ php_apt_repository.suites }}"
+        components: "{{ php_apt_repository.components }}"
+        signed_by: "{{ php_apt_repository.signed_by }}"
+        state: present
+      register: php_extra_repository
+
+    - name: Refresh the package index
+      ansible.builtin.apt:
+        update_cache: true
+      changed_when: false
+  rescue:
+    - name: Remove a new repository that does not work # noqa: no-handler
+      ansible.builtin.deb822_repository:
+        name: php
+        state: absent
+      when: php_extra_repository | default({}) is changed
+
+    - name: Report the failure
+      ansible.builtin.fail:
+        msg: "The repository in php_apt_repository does not work: {{ ansible_failed_result.msg }}"
 
 - name: Install packages
   ansible.builtin.apt:
     name: "{{ php_packages }}"
     state: present
     update_cache: true
-    cache_valid_time: "{{ 0 if php_apt_repository else 3600 }}"
+    cache_valid_time: 3600

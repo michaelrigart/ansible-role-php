@@ -57,7 +57,8 @@ php_apt_repository:
   signed_by: https://packages.sury.org/php/apt.gpg
 ```
 
-Emptying the variable later does not remove the repository from the server.
+If the repository does not work, the role removes it again and stops. Emptying the variable later does
+not remove a repository that works.
 
 Example Playbook
 -------------------------

@@ -7,8 +7,8 @@ cd "$(dirname "$0")/.."
 # shellcheck source=/dev/null
 . /etc/os-release
 case "$VERSION_CODENAME" in
-  noble) version=8.3 ;;
-  trixie) version=8.4 ;;
+  noble) version=8.3 extra_suite=noble-proposed ;;
+  trixie) version=8.4 extra_suite=trixie-backports ;;
   *) echo "No expected PHP version for $VERSION_CODENAME" >&2; exit 1 ;;
 esac
 
@@ -70,8 +70,9 @@ check '1. a set php_ppa_repo stops the role'
 refuses php_apt_repository -e php_ppa_repo=ppa:ondrej/php
 if command -v php; then fail 'PHP was installed'; fi
 
-check '2. an unknown release stops the role'
+check '2. an unknown release, or no facts, stops the role'
 refuses php_version -e '{"php_distribution_versions": {}}'
+refuses php_version -e '{"test_gather_facts": false}'
 if command -v php; then fail 'PHP was installed'; fi
 
 check '3. the defaults'
@@ -80,6 +81,8 @@ expect 'the version' "$version" "$(cli "PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERS
 expect 'the version in Apache' "$version" "$(page version)"
 quiet_start
 expect 'memory_limit' 128M "$(cli "ini_get('memory_limit')")"
+expect 'auto_globals_jit' 1 "$(cli "ini_get('auto_globals_jit')")"
+expect 'auto_globals_jit in Apache' 1 "$(page auto_globals_jit)"
 [[ "$(page files)" == *"$conf/apache2/conf.d/01-custom.ini"* ]] || fail 'Apache does not load 01-custom.ini'
 
 check '4. the defaults again'
@@ -96,8 +99,8 @@ check '7. other settings'
 applies -e @tests/vars/custom.yml -e '{"php_disable_mods": [], "php_enable_mods": []}'
 expect 'memory_limit' 200M "$(cli "ini_get('memory_limit')")"
 expect 'memory_limit in Apache' 200M "$(page memory_limit)"
-expect 'expose_php' '' "$(cli "ini_get('expose_php')")"
-expect 'expose_php in Apache' '' "$(page expose_php)"
+expect 'auto_globals_jit' '' "$(cli "ini_get('auto_globals_jit')")"
+expect 'auto_globals_jit in Apache' '' "$(page auto_globals_jit)"
 
 check '8. disabled modules'
 applies -e @tests/vars/custom.yml -e '{"php_enable_mods": []}'
@@ -135,4 +138,21 @@ refuses php_apt_repository --tags configuration -e php_ppa_repo=ppa:ondrej/php
 check '14. an unknown release stops the configuration tag'
 refuses php_version --tags configuration -e '{"php_distribution_versions": {}}'
 
-echo "All 14 checks passed on $PRETTY_NAME"
+sources=/etc/apt/sources.list.d
+extra_repository() {
+  awk -v suite="$1" '/^URIs:/ && !uri { uri = $2 } /^Signed-By:/ && !key { key = $2 }
+    END { printf "{\"php_apt_repository\": {\"uris\": \"%s\", \"suites\": \"%s\", \"components\": \"main\", \"signed_by\": \"%s\"}}", uri, suite, key }' \
+    "$sources/$ID.sources"
+}
+
+check '15. an extra repository that does not work is removed again'
+refuses php_apt_repository -e "$(extra_repository no-such-suite)"
+[ ! -e "$sources/php.sources" ] || fail 'the repository is still there'
+
+check '16. an extra repository'
+applies -e "$(extra_repository "$extra_suite")"
+grep -q "$extra_suite" "$sources/php.sources" || fail 'the repository is not there'
+[[ "$(apt-cache policy)" == *" $extra_suite/main "* ]] || fail 'the index has nothing from the repository'
+unchanged -e "$(extra_repository "$extra_suite")"
+
+echo "All 16 checks passed on $PRETTY_NAME"
