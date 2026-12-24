@@ -1,15 +1,60 @@
 ---
+- name: Use the extra repository
+  when: php_apt_repository is truthy
+  block:
+    - name: Look for an earlier entry
+      ansible.builtin.stat:
+        path: /etc/apt/sources.list.d/php.sources
+      register: php_earlier_entry
 
-- name: add repository to install php from
-  apt_repository:
-    repo: '{{ php_ppa_repo }}'
-    update_cache: yes
-  when: php_ppa_repo != None
+    - name: Install what an extra repository needs
+      vars:
+        php_repository_needs:
+          - ca-certificates
+          - python3-debian
+      block:
+        - name: Install it with a current package index
+          ansible.builtin.apt:
+            name: "{{ php_repository_needs }}"
+            state: present
+            update_cache: true
+            cache_valid_time: 3600
+      rescue:
+        - name: Install it with the package index as it is
+          ansible.builtin.apt:
+            name: "{{ php_repository_needs }}"
+            state: present
+            update_cache: false
+          failed_when: false
 
-- name: install packages
-  apt:
-    pkg: '{{ item }}'
-    state: installed
-    update_cache: yes
+    - name: Add the extra repository
+      ansible.builtin.deb822_repository:
+        name: php
+        types: deb
+        uris: "{{ php_apt_repository.uris }}"
+        suites: "{{ php_apt_repository.suites }}"
+        components: "{{ php_apt_repository.components }}"
+        signed_by: "{{ php_apt_repository.signed_by }}"
+        state: present
+
+    - name: Refresh the package index
+      ansible.builtin.apt:
+        update_cache: true
+      changed_when: false
+  rescue:
+    - name: Remove a new entry
+      ansible.builtin.file:
+        path: /etc/apt/sources.list.d/php.sources
+        state: absent
+      when: not php_earlier_entry.stat.exists
+
+    - name: Report the failure
+      ansible.builtin.fail:
+        msg: "The repository in php_apt_repository does not work: {{ ansible_failed_result.msg }}"
+
+- name: Install packages
+  ansible.builtin.apt:
+    name: "{{ php_packages }}"
+    state: present
+    update_cache: true
     cache_valid_time: 3600
-  with_items: '{{ php_packages }}'

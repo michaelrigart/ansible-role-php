@@ -1,31 +1,25 @@
 ---
-
-- name: set configuration files
-  template:
+- name: Set configuration files
+  ansible.builtin.template:
     src: config.ini.j2
-    dest: '{{ item.location }}/{{ item.filename }}'
+    dest: "{{ item.location }}/{{ item.filename }}"
     owner: root
     group: root
-    mode: 0644
-  with_items: '{{ php_config_files }}'
+    mode: '0644'
+  loop: "{{ php_config_files }}"
   notify: php_restart_service
 
-- name: disable modules
-  file:
-    path: '{{ item.0.location }}/{{ item.1 }}'
+- name: Disable modules
+  ansible.builtin.file:
+    path: "{{ item.0.location }}/{{ item.1 }}"
     state: absent
-  with_subelements:
-    - php_disable_mods
-    - mods
+  loop: "{{ php_disable_mods | subelements('mods') }}"
   notify: php_restart_service
 
-- name: enable modules
-  file:
-    src: '{{ php_mods_path }}/{{ item.1.name }}'
-    dest: '{{ item.0.location }}/{{ item.1.priority}}-{{ item.1.name }}'
+- name: Enable modules
+  ansible.builtin.file:
+    src: "{{ php_mods_path }}/{{ item.1.name }}"
+    dest: "{{ item.0.location }}/{{ item.1.priority }}-{{ item.1.name }}"
     state: link
-  with_subelements:
-    - php_enable_mods
-    - mods
+  loop: "{{ php_enable_mods | subelements('mods') }}"
   notify: php_restart_service
-
