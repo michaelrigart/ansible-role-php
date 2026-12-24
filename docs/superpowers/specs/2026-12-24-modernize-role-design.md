@@ -156,3 +156,18 @@ one tested.
   (`phpdismod`) would change the shape of `php_disable_mods`, so the README names the limit instead.
 - **Not included.** The role does not migrate a PHP 5 server, does not remove an extra repository
   once `php_apt_repository` is emptied, and does not set up PHP-FPM beyond what the variables allow.
+
+## Decisions made without you
+
+1. **An extra repository that does not work is removed again** (2026-12-24, after a review of the
+   first version, which was already built).
+   - **What came up.** The design says how a repository is added, not what happens when it fails. A
+     wrong entry blocks every `apt` call on the server. The old module took such an entry out again;
+     the new one leaves it there.
+   - **Options.** Leave it and name the file in the README, or remove it.
+   - **Taken.** When the package index cannot be read, the role removes a repository that the same
+     run added or changed, and stops with the error. One from an earlier run stays, so that an outage
+     does not remove a source that works. A broken entry does not stop the role from writing a
+     corrected one or fetching a renewed key. This keeps what the role did before.
+   - **To reverse.** Delete the `rescue` part of `tasks/package.yml`, check 15 in `tests/run.sh` and
+     the README sentence.
