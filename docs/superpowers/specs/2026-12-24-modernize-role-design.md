@@ -24,8 +24,8 @@
 - **Done when.**
   1. With default variables, on a fresh `ubuntu:24.04` and a fresh `debian:13` container: the role
      succeeds and installs PHP 8.3 and 8.4 respectively; `php -v` prints nothing on stderr;
-     `memory_limit` on the command line is `128M` (the package's own value is `-1`); a page served by
-     Apache lists the role's `01-custom.ini` among its loaded files; a second run reports
+     `memory_limit` on the command line is `128M` (the package's own value is `-1`); a page served
+     by Apache lists the role's `01-custom.ini` among its loaded files; a second run reports
      `changed=0`.
   2. With custom variables on both systems: a module in `php_disable_mods` is no longer loaded, a
      module in `php_enable_mods` is linked at its own priority, a changed parameter reaches both the
@@ -33,8 +33,9 @@
   3. A set `php_ppa_repo` stops the role before it changes anything, with a message that names
      `php_apt_repository`; an empty one does not. A release the role does not know stops it with a
      message that names `php_version`, unless `php_version` is set.
-  4. `ansible-playbook --syntax-check` and `ansible-lint --strict` pass, and no output of the runs
-     in 1 and 2 contains Ansible's `[DEPRECATION WARNING]`.
+  4. `ansible-playbook --syntax-check` and `ansible-lint --strict` pass. Neither their output nor
+     that of any run in 1 and 2 contains Ansible's `[DEPRECATION WARNING]`; one fails the check,
+     also when the command itself exits 0.
   5. A workflow runs 1 to 4 on every pull request and is green on this one.
   6. With `php_apt_repository` set to packages.sury.org and `php_version: '8.5'`, both systems get
      PHP 8.5 from it and a second run reports `changed=0`. Run by hand, not in CI; the PR gives the
@@ -58,8 +59,8 @@
      in the README.
   2. A lint rule asks to rename a public variable: I keep the name and skip the rule on that line.
   3. A package mirror fails in CI: I rerun the job; I add no retries to the workflow.
-  4. packages.sury.org is unreachable or broken during the run: the code ships, and the PR lists that
-     path as not tested under "Check by hand".
+  4. packages.sury.org is unreachable or broken during the run: the code ships, and the PR lists
+     that path as not tested under "Check by hand".
 
 ## What is there today
 
@@ -92,8 +93,8 @@ Checked on 2026-12-24 in containers of both systems.
 Unchanged: `php_service` (`apache2`), `php_disable_mods` (empty), the shape of every list, the
 `128M` limit in the two `01-custom.ini` files, the tags `package` and `configuration`, and the
 handler name `php_restart_service`, which a playbook may notify. Supported platforms become Ubuntu
-noble and Debian trixie; xenial and trusty go. The minimum Ansible version becomes 2.21, the only one
-tested.
+noble and Debian trixie; xenial and trusty go. The minimum Ansible version becomes 2.21, the only
+one tested.
 
 ## Design
 
@@ -124,19 +125,20 @@ tested.
 - **Handler.** It gets a readable name and listens to `php_restart_service`.
 - **Tests.** `tests/test.yml` finds the role from its own folder, so it always tests the checkout it
   is in. One script, `tests/run.sh`, runs inside a fresh container, installs the pinned
-  `ansible-core` and checks "Done when" 1 to 3 and the warning part of 4. CI and a developer start it
-  with the same `docker run` line.
+  `ansible-core` and checks "Done when" 1 to 3, and the warnings of those runs. CI and a developer
+  start it with the same `docker run` line.
 - **Workflow.** `.github/workflows/ci.yml` runs on pull requests and on pushes to `master`, with
-  read-only permissions: one job for syntax check and lint, one job per system for `tests/run.sh`.
-  The pinned versions of both Python packages live in `tests/requirements.txt`.
+  read-only permissions: one job for syntax check and lint, which also fails on a warning, and one
+  job per system for `tests/run.sh`. The pinned versions of both Python packages live in
+  `tests/requirements.txt`.
 
 ## Rejected
 
 - **packages.sury.org by default:** newer PHP, but every server then depends on a third party, and a
   user reported on 2026-10-26 that its Apache library clashes with Ubuntu 24.04's
   (https://codeberg.org/oerdnj/deb.sury.org/issues/73).
-- **Translating `ppa:` strings to the new module:** it needs a Launchpad lookup for the key, works on
-  Ubuntu only and serves a frozen archive.
+- **Translating `ppa:` strings to the new module:** it needs a Launchpad lookup for the key, works
+  on Ubuntu only and serves a frozen archive.
 - **The unversioned `php` package as default:** with an extra repository it moves to the next PHP
   release by itself, while the configured paths stay behind.
 - **Keeping the default module links with corrected names:** they would repeat what the packages do
