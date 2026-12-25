@@ -23,7 +23,7 @@ in `michaelrigart/ansible-role-aliases`, step 5, signed in `609a894b6ab9e0be7556
 - The tests need only ansible-core, so `tests/requirements.txt` does not get `ansible`.
 - The old lint ran without a profile. The shared `.ansible-lint` requires `production`, which leaves out five
   default rules, so `tests/run.sh` also runs the old command
-  ([decision 2](https://github.com/michaelrigart/ansible-role-aliases/blob/feat/standard-ci-2/docs/superpowers/specs/2026-12-25-standard-ci-design.md#decisions-made-without-you)
+  ([decision 2](https://github.com/michaelrigart/ansible-role-aliases/blob/d231b8c5c2cf5eb5d8bee4ee9a81eef409972185/docs/superpowers/specs/2026-12-25-standard-ci-design.md#decisions-made-without-you)
   of the spec).
 - `tests/vars/custom.yml` is already below `tests/`, so no YAML file moves.
 
