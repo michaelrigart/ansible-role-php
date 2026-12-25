@@ -71,9 +71,9 @@ fresh container of that image.
   and blob id for each as `git ls-tree` does there.
 - [ ] **Step 2:** `tests/lint.sh` with the pinned versions: exit 0 and `Profile 'production' was required, and
   it passed`.
-- [ ] **Step 3:** With a second playbook `tests/broken.yml` that has `host:` for `hosts:`: non-zero. With a
-  stand-in `ansible-lint` that prints `[DEPRECATION WARNING]: x`: exit 1 and `FAILED: a deprecation
-  warning`. Remove both.
+- [ ] **Step 3:** With a second playbook `tests/broken.yml` that has `host:` for `hosts:`: non-zero. Remove it.
+  Then, with a stand-in `ansible-lint` first on the `PATH` that prints `[DEPRECATION WARNING]: x` and exits
+  0: exit 1 and `FAILED: a deprecation warning`. The working tree is clean afterwards.
 - [ ] **Step 4:** Commit: `Run the standard CI and publish from a version tag`
 
 ## Task 3: The Galaxy name
