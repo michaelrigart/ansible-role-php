@@ -93,11 +93,12 @@ Testing
 -------
 
 `tests/lint.sh` runs the syntax check and ansible-lint, with the versions in `tests/requirements.txt`.
-`tests/run.sh` applies the role for real, so run it only in a throwaway container:
+`tests/run.sh` applies the role in a throwaway Docker container of the image you name, and checks the
+result:
 
 ```sh
-docker run --rm -v "$PWD:/role:ro" ubuntu:24.04 bash /role/tests/run.sh
-docker run --rm -v "$PWD:/role:ro" debian:13 bash /role/tests/run.sh
+tests/run.sh ubuntu:24.04
+tests/run.sh debian:13
 ```
 
 License
