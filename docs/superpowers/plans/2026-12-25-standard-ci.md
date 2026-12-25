@@ -97,8 +97,10 @@ fresh container of that image.
 - [ ] **Step 2:** Push the branch and open the PR with the table below and a link to the spec. `lint`, both
   `role` jobs and `ci` are green, each `role` job ends with `All 17 checks passed on …`, and `publish` is
   skipped.
-- [ ] **Step 3:** The PR waits on the hold `until aliases v1.0.0 is published and the shared files still
-  match`. A poll every 10 minutes, for at most 72 hours, ends it.
+- [x] **Step 3:** The PR would wait until aliases `v1.0.0` is published and the shared files still match. Both
+  held before it opened: the `publish` job of
+  [the tag's run](https://github.com/michaelrigart/ansible-role-aliases/actions/runs/51708550640) is green,
+  and the four files equal those on `main` of aliases. So it needs no hold.
 
 ## Old and new
 
