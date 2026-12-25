@@ -13,7 +13,7 @@ container on the host; `cases.sh` holds today's 17 checks and runs inside it.
 **Spec:** [`2026-12-25-standard-ci-design.md`](https://github.com/michaelrigart/ansible-role-aliases/blob/feat/standard-ci/docs/superpowers/specs/2026-12-25-standard-ci-design.md)
 in `michaelrigart/ansible-role-aliases`, step 5, signed in `609a894b6ab9e0be755699931f11b58093425dab`
 
-**Status:** In progress
+**Status:** Implemented by the pull request from `feat/standard-ci`; Task 4 runs on that pull request
 
 ## What is special here
 
@@ -31,6 +31,8 @@ in `michaelrigart/ansible-role-aliases`, step 5, signed in `609a894b6ab9e0be7556
 - `tasks`, `handlers`, `templates`, `defaults` and `vars` do not change. If the role itself is at fault, it
   is parked for Michael with the cause.
 - Nothing here pushes a tag.
+- The role tests run on GitHub, on the pull request. Michael decided on 2026-12-25 that they are not needed
+  on this machine as well.
 
 ## Review focus
 
@@ -48,18 +50,17 @@ in `michaelrigart/ansible-role-aliases`, step 5, signed in `609a894b6ab9e0be7556
 **Interfaces:** produces `tests/run.sh <image>`, run on the host, exit 0 only when all 17 checks pass in a
 fresh container of that image.
 
-- [ ] **Step 1:** Rename. In `cases.sh` only the comment at the top changes: `tests/run.sh` starts it, in a
+- [x] **Step 1:** Rename. In `cases.sh` only the comment at the top changes: `tests/run.sh` starts it, in a
   throwaway container.
-- [ ] **Step 2:** Write `tests/run.sh`: exactly one argument, or `usage: tests/run.sh <image>` on stderr and
+- [x] **Step 2:** Write `tests/run.sh`: exactly one argument, or `usage: tests/run.sh <image>` on stderr and
   exit 1. Then `docker run --rm` named `ansible-role-php-<pid>`, the role mounted read-only at `/role`,
   running `/role/tests/cases.sh`.
-- [ ] **Step 3:** Run it for `ubuntu:24.04` and `debian:13`: both end with `All 17 checks passed on …`, exit 0.
-- [ ] **Step 4:** In check 3 of `cases.sh`, expect `memory_limit` `129M`: `run.sh` exits non-zero with
-  `FAILED: 3. the defaults: memory_limit is '128M', not '129M'`. Restore it. Without an argument: the
-  usage line, exit 1.
-- [ ] **Step 5:** The README's Testing section says that `tests/run.sh <image>` starts a container and
+- [x] **Step 3:** In check 3 of `cases.sh`, expect `memory_limit` `129M`: `run.sh ubuntu:24.04` exits
+  non-zero with `FAILED: 3. the defaults: memory_limit is '128M', not '129M'`. Restore it. This ran here,
+  before the decision above. Without an argument: the usage line, exit 1.
+- [x] **Step 4:** The README's Testing section says that `tests/run.sh <image>` starts a container and
   applies the role in it, with both images as examples.
-- [ ] **Step 6:** Commit: `Start the role's tests from the host`
+- [x] **Step 5:** Commit: `Start the role's tests from the host`
 
 ## Task 2: The shared files
 
@@ -67,14 +68,14 @@ fresh container of that image.
 
 **Files:** copy `.github/workflows/ci.yml`, `tests/lint.sh`, `.ansible-lint` and `tests/requirements.txt`
 
-- [ ] **Step 1:** Copy them from `origin/feat/standard-ci` of aliases. `git ls-files -s` prints the same mode
+- [x] **Step 1:** Copy them from `origin/feat/standard-ci` of aliases. `git ls-files -s` prints the same mode
   and blob id for each as `git ls-tree` does there.
-- [ ] **Step 2:** `tests/lint.sh` with the pinned versions: exit 0 and `Profile 'production' was required, and
+- [x] **Step 2:** `tests/lint.sh` with the pinned versions: exit 0 and `Profile 'production' was required, and
   it passed`.
-- [ ] **Step 3:** With a second playbook `tests/broken.yml` that has `host:` for `hosts:`: non-zero. Remove it.
+- [x] **Step 3:** With a second playbook `tests/broken.yml` that has `host:` for `hosts:`: non-zero. Remove it.
   Then, with a stand-in `ansible-lint` first on the `PATH` that prints `[DEPRECATION WARNING]: x` and exits
   0: exit 1 and `FAILED: a deprecation warning`. The working tree is clean afterwards.
-- [ ] **Step 4:** Commit: `Run the standard CI and publish from a version tag`
+- [x] **Step 4:** Commit: `Run the standard CI and publish from a version tag`
 
 ## Task 3: The Galaxy name
 
@@ -82,11 +83,11 @@ fresh container of that image.
 
 **Files:** modify `README.md`
 
-- [ ] **Step 1:** The example playbook uses `michaelrigart.php`. `MichaelRigart.` appears nowhere in
+- [x] **Step 1:** The example playbook uses `michaelrigart.php`. `MichaelRigart.` appears nowhere in
   `README.md`, `meta` or `tests`.
-- [ ] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `php`, namespace
+- [x] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `php`, namespace
   `michaelrigart`, no error.
-- [ ] **Step 3:** Commit: `Use the michaelrigart namespace in the README`
+- [x] **Step 3:** Commit: `Use the michaelrigart namespace in the README`
 
 ## Task 4: On GitHub
 
@@ -94,7 +95,8 @@ fresh container of that image.
 
 - [ ] **Step 1:** Compare the shared files with aliases again, right before the pre-merge review.
 - [ ] **Step 2:** Push the branch and open the PR with the table below and a link to the spec. `lint`, both
-  `role` jobs and `ci` are green; `publish` is skipped.
+  `role` jobs and `ci` are green, each `role` job ends with `All 17 checks passed on …`, and `publish` is
+  skipped.
 - [ ] **Step 3:** The PR waits on the hold `until aliases v1.0.0 is published and the shared files still
   match`. A poll every 10 minutes, for at most 72 hours, ends it.
 
