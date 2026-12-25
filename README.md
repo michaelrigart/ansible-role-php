@@ -69,7 +69,7 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-     - { role: MichaelRigart.php, become: true }
+     - { role: michaelrigart.php, become: true }
 ```
 
 Changes from earlier versions
@@ -92,12 +92,13 @@ Earlier versions were written for PHP 5 on Ubuntu 14.04 and 16.04, which are no 
 Testing
 -------
 
-`tests/lint.sh` runs the syntax check and ansible-lint, with the versions in `tests/requirements.txt`.
-`tests/run.sh` applies the role for real, so run it only in a throwaway container:
+Both scripts need the versions in `tests/requirements.txt`. `tests/lint.sh` runs the syntax check and
+ansible-lint. `tests/run.sh` runs ansible-lint once more with its default rules, then applies the role in a
+throwaway Docker container of the image you name, and checks the result:
 
 ```sh
-docker run --rm -v "$PWD:/role:ro" ubuntu:24.04 bash /role/tests/run.sh
-docker run --rm -v "$PWD:/role:ro" debian:13 bash /role/tests/run.sh
+tests/run.sh ubuntu:24.04
+tests/run.sh debian:13
 ```
 
 License
