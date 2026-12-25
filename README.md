@@ -69,7 +69,7 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-     - { role: MichaelRigart.php, become: true }
+     - { role: michaelrigart.php, become: true }
 ```
 
 Changes from earlier versions
