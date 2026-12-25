@@ -10,7 +10,7 @@ container on the host; `cases.sh` holds today's 17 checks and runs inside it.
 
 **Tech stack:** GitHub Actions, bash, Docker, ansible-core 2.21.7, ansible-lint 26.11.1.
 
-**Spec:** [`2026-12-25-standard-ci-design.md`](https://github.com/michaelrigart/ansible-role-aliases/blob/feat/standard-ci/docs/superpowers/specs/2026-12-25-standard-ci-design.md)
+**Spec:** [`2026-12-25-standard-ci-design.md`](https://github.com/michaelrigart/ansible-role-aliases/blob/main/docs/superpowers/specs/2026-12-25-standard-ci-design.md)
 in `michaelrigart/ansible-role-aliases`, step 5, signed in `609a894b6ab9e0be755699931f11b58093425dab`
 
 **Status:** Implemented by the pull request from `feat/standard-ci`; Task 4 runs on that pull request
@@ -26,7 +26,7 @@ in `michaelrigart/ansible-role-aliases`, step 5, signed in `609a894b6ab9e0be7556
 ## Global constraints
 
 - `.github/workflows/ci.yml`, `tests/lint.sh`, `.ansible-lint` and `tests/requirements.txt` equal those on
-  `feat/standard-ci` of aliases (or its `main` once merged), byte for byte, mode included.
+  `main` of aliases, byte for byte, mode included.
 - Images `ubuntu:24.04` and `debian:13`.
 - `tasks`, `handlers`, `templates`, `defaults` and `vars` do not change. If the role itself is at fault, it
   is parked for Michael with the cause.
@@ -68,7 +68,7 @@ fresh container of that image.
 
 **Files:** copy `.github/workflows/ci.yml`, `tests/lint.sh`, `.ansible-lint` and `tests/requirements.txt`
 
-- [x] **Step 1:** Copy them from `origin/feat/standard-ci` of aliases. `git ls-files -s` prints the same mode
+- [x] **Step 1:** Copy them from aliases. `git ls-files -s` prints the same mode
   and blob id for each as `git ls-tree` does there.
 - [x] **Step 2:** `tests/lint.sh` with the pinned versions: exit 0 and `Profile 'production' was required, and
   it passed`.
