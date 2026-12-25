@@ -13,7 +13,7 @@ container on the host; `cases.sh` holds today's 17 checks and runs inside it.
 **Spec:** [`2026-12-25-standard-ci-design.md`](https://github.com/michaelrigart/ansible-role-aliases/blob/main/docs/superpowers/specs/2026-12-25-standard-ci-design.md)
 in `michaelrigart/ansible-role-aliases`, step 5, signed in `609a894b6ab9e0be755699931f11b58093425dab`
 
-**Status:** Implemented by the pull request from `feat/standard-ci`; Task 4 runs on that pull request
+**Status:** Implemented by the pull request from `feat/standard-ci`; Task 5 runs on that pull request
 
 ## What is special here
 
@@ -21,6 +21,10 @@ in `michaelrigart/ansible-role-aliases`, step 5, signed in `609a894b6ab9e0be7556
   starts the container.
 - This role has no `.ansible-lint` yet, and `meta/main.yml` already has `namespace: michaelrigart`.
 - The tests need only ansible-core, so `tests/requirements.txt` does not get `ansible`.
+- The old lint ran without a profile. The shared `.ansible-lint` requires `production`, which leaves out five
+  default rules, so `tests/run.sh` also runs the old command
+  ([decision 2](https://github.com/michaelrigart/ansible-role-aliases/blob/feat/standard-ci-2/docs/superpowers/specs/2026-12-25-standard-ci-design.md#decisions-made-without-you)
+  of the spec).
 - `tests/vars/custom.yml` is already below `tests/`, so no YAML file moves.
 
 ## Global constraints
@@ -40,6 +44,7 @@ in `michaelrigart/ansible-role-aliases`, step 5, signed in `609a894b6ab9e0be7556
 2. `tests/run.sh` without an image: a usage line and non-zero, no container (Task 1).
 3. A deprecation warning, or a second broken playbook in `tests/`: `tests/lint.sh` fails here too (Task 2).
 4. A copied file that differs from aliases: the comparison of git blob ids shows it (Task 2).
+5. A finding of a rule that the profile leaves out: `tests/run.sh` fails before it starts a container (Task 4).
 
 ## Task 1: Start the tests from the host
 
@@ -89,9 +94,26 @@ fresh container of that image.
   `michaelrigart`, no error.
 - [x] **Step 3:** Commit: `Use the michaelrigart namespace in the README`
 
-## Task 4: On GitHub
+## Task 4: The lint rules outside the profile
 
-**Depends on:** Tasks 1 to 3, the final review and Codex's approval
+**Depends on:** Tasks 1 and 2
+
+**Files:** modify `tests/run.sh`, `README.md`
+
+- [x] **Step 1:** In a scratch copy, a wrong option for a module in `tasks` passes `tests/lint.sh` and
+  `tests/run.sh`, with a stand-in `docker` that only prints its arguments.
+- [x] **Step 2:** Before `docker run`, `tests/run.sh` runs `ansible-lint --strict --offline --config-file
+  /dev/null` with `ANSIBLE_DEPRECATION_WARNINGS=true`, for every image. Its output goes to the terminal and
+  to a temporary log that is removed on exit. A match for the pattern of `tests/lint.sh` prints `FAILED: a
+  deprecation warning` and exits 1.
+- [x] **Step 3:** The wrong option now fails with `args[module]`, and `docker` is not called. A stand-in
+  `ansible-lint` that prints a deprecation warning: exit 1. The clean tree: `docker` is called, exit 0. A
+  `docker` that exits 7: exit 7.
+- [x] **Step 4:** Commit: `Keep the lint rules that the shared profile leaves out`
+
+## Task 5: On GitHub
+
+**Depends on:** Tasks 1 to 4, the final review and Codex's approval
 
 - [ ] **Step 1:** Compare the shared files with aliases again, right before the pre-merge review.
 - [ ] **Step 2:** Push the branch and open the PR with the table below and a link to the spec. `lint`, both
@@ -107,8 +129,8 @@ fresh container of that image.
 | Today | Where it runs now |
 |---|---|
 | Syntax check of `tests/test.yml` | `tests/lint.sh`, every playbook in `tests/` |
-| `ansible-lint --strict --offline`, no profile required | the same through `.ansible-lint`, and profile `production` is required |
-| No deprecation warning in either | the same |
+| `ansible-lint --strict --offline`, default rules | the same command in `tests/run.sh`, for both images; `tests/lint.sh` also requires profile `production` |
+| No deprecation warning in either | the same, in both scripts |
 | The 17 checks in `ubuntu:24.04` and `debian:13` | `tests/cases.sh`, the same checks, started by `tests/run.sh` |
 | No deprecation warning while the role runs | the same, in `tests/cases.sh` |
 | On pull requests and pushes to `main` | the same, and on version tags |

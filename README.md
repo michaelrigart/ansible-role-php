@@ -92,9 +92,9 @@ Earlier versions were written for PHP 5 on Ubuntu 14.04 and 16.04, which are no 
 Testing
 -------
 
-`tests/lint.sh` runs the syntax check and ansible-lint, with the versions in `tests/requirements.txt`.
-`tests/run.sh` applies the role in a throwaway Docker container of the image you name, and checks the
-result:
+Both scripts need the versions in `tests/requirements.txt`. `tests/lint.sh` runs the syntax check and
+ansible-lint. `tests/run.sh` runs ansible-lint once more with its default rules, then applies the role in a
+throwaway Docker container of the image you name, and checks the result:
 
 ```sh
 tests/run.sh ubuntu:24.04
